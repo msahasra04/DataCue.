@@ -1,5 +1,5 @@
 from google import genai
-from config import GEMINI_API_KEY
+from config import get_gemini_api_key
 import json
 import re
 import time
@@ -9,16 +9,46 @@ MAX_RETRIES = 3
 RETRY_DELAY = 5  # seconds
 
 
+def clean_json_response(result: str) -> str:
+    """
+    Cleans up the LLM response to ensure it's valid JSON.
+    Removes markdown fences and problematic control characters.
+    """
+    # 1. Strip whitespace
+    result = result.strip()
+    
+    # 2. Remove markdown fences (```json ... ``` or ``` ... ```)
+    # Using DOTALL to handle fences spanning multiple lines
+    result = re.sub(r'```(?:json)?\s*(.*?)\s*```', r'\1', result, flags=re.DOTALL)
+    
+    # 3. If there's still text before/after the JSON, try to extract the JSON part
+    # Look for [ ... ] or { ... }
+    json_match = re.search(r'(\[.*\]|\{.*\})', result, re.DOTALL)
+    if json_match:
+        result = json_match.group(1)
+        
+    # 4. Remove problematic control characters except \n, \r, \t
+    # Control characters are 0x00-0x1F and 0x7F
+    # We keep 0x09 (TAB), 0x0A (LF), 0x0D (CR)
+    def remove_control_chars(s):
+        return "".join(ch for ch in s if ord(ch) >= 32 or ch in "\n\r\t")
+    
+    result = remove_control_chars(result)
+    
+    return result.strip()
+
+
 def generate_dashboard_config(prompt: str, schema_info: str) -> dict:
     """
     Calls Gemini API to convert a natural language prompt into
     one or more SQL queries and visualization configs.
     Returns a list of chart specs.
     """
-    if not GEMINI_API_KEY or GEMINI_API_KEY == "your_api_key_here":
+    api_key = get_gemini_api_key()
+    if not api_key or api_key == "your_api_key_here":
         return {"error": "Gemini API key not configured. Please add it to the backend/.env file."}
 
-    client = genai.Client(api_key=GEMINI_API_KEY)
+    client = genai.Client(api_key=api_key)
 
     system_prompt = f"""You are a data analyst AI for InsightAI, a conversational BI tool.
 You have access to a SQLite database with the following schema:
@@ -64,29 +94,23 @@ CRITICAL: Return raw JSON only. No markdown code fences. No extra text."""
                     model=model_name,
                     contents=f"{system_prompt}\n\nUser question: {prompt}"
                 )
-                result = response.text.strip()
+                raw_text = response.text
+                result = clean_json_response(raw_text)
 
-                # Clean up any markdown fences the model might add
-                result = re.sub(r'^```json\s*', '', result)
-                result = re.sub(r'^```\s*', '', result)
-                result = re.sub(r'\s*```$', '', result)
-                result = result.strip()
-
-                parsed = json.loads(result)
-                return parsed
-            except json.JSONDecodeError as e:
-                return {"error": f"Failed to parse LLM response as JSON: {str(e)}", "raw": result}
-            except Exception as e:
-                last_error = str(e)
-                if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
-                    wait = RETRY_DELAY * (attempt + 1)
-                    print(f"Rate limited on {model_name}, retrying in {wait}s (attempt {attempt+1}/{MAX_RETRIES})...")
-                    time.sleep(wait)
+                try:
+                    # Try direct parsing with strict=False
+                    return json.loads(result, strict=False)
+                except json.JSONDecodeError as e:
+                    print(f"DEBUG: JSON parsing failed for model {model_name} on attempt {attempt+1}.")
+                    print(f"DEBUG: Error: {str(e)}")
+                    print(f"DEBUG: Cleaned response follows:\n{result}\n--- END DEBUG ---")
+                    last_error = f"Failed to parse LLM response as JSON: {str(e)}"
                     continue
-                else:
-                    return {"error": f"LLM Error: {str(e)}"}
+            except Exception as e:
+                print(f"DEBUG: Unexpected error with {model_name}: {str(e)}")
+                last_error = str(e)
         # If all retries exhausted for this model, try next model
         print(f"All retries exhausted for {model_name}, trying next model...")
 
-    return {"error": f"All models failed. Last error: {last_error}"}
+    return {"error": f"All models failed to generate a valid response. Last error: {last_error}"}
 

@@ -13,6 +13,7 @@ export default function UploadPage() {
   const [isDragging, setIsDragging] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [schema, setSchema] = useState<SchemaCol[] | null>(null)
+  const [rowCount, setRowCount] = useState<number | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -31,7 +32,7 @@ export default function UploadPage() {
     formData.append("file", file)
 
     try {
-      const res = await fetch("http://localhost:8000/api/upload-csv", {
+      const res = await fetch("http://localhost:8001/api/upload-csv", {
         method: "POST",
         body: formData
       })
@@ -42,6 +43,7 @@ export default function UploadPage() {
       const data = await res.json()
       setMessage(data.message)
       setSchema(data.schema)
+      setRowCount(data.row_count)
     } catch (err: any) {
       setError(err.message || "Upload failed")
     } finally {
@@ -98,9 +100,16 @@ export default function UploadPage() {
 
           {/* Success */}
           {message && (
-            <div className="mt-6 p-4 rounded-xl bg-accent-teal/10 border border-accent-teal/20 text-accent-teal flex items-center gap-3">
-              <Check className="w-5 h-5 shrink-0" />
-              {message}
+            <div className="mt-6 p-4 rounded-xl bg-accent-teal/10 border border-accent-teal/20 text-accent-teal flex flex-col gap-1">
+              <div className="flex items-center gap-3">
+                <Check className="w-5 h-5 shrink-0" />
+                <span className="font-semibold">{message}</span>
+              </div>
+              {rowCount !== null && (
+                <p className="text-xs ml-8 opacity-80">
+                  Total rows ingested: <span className="font-mono font-bold tracking-wider">{rowCount.toLocaleString()}</span>
+                </p>
+              )}
             </div>
           )}
 

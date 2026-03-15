@@ -1,0 +1,11 @@
+Date,Product,Region,Sales,Quantity
+2024-01-01,Product A,North,1500,10
+2024-01-02,Product B,South,1200,8
+2024-01-03,Product A,East,1800,12
+2024-01-04,Product C,North,900,5
+2024-01-05,Product B,West,2000,15
+2024-01-06,Product A,South,1300,9
+2024-01-07,Product C,East,1100,7
+2024-01-08,Product B,North,1700,11
+2024-01-09,Product A,West,2200,14
+2024-01-10,Product C,South,950,6

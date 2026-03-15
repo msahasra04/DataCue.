@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'InsightAI | Conversational BI',
+  title: 'DataCue | Cue your data. Discover insights',
   description: 'Ask your data. Get instant dashboards.',
 }
 

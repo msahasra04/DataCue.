@@ -18,9 +18,9 @@ export function Sidebar() {
     <aside className="w-[var(--sidebar-width)] hidden md:flex flex-col h-screen fixed top-0 left-0 bg-black/40 border-r border-white/5 backdrop-blur-3xl z-40">
       <div className="p-6 pb-2 border-b border-white/5">
         <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary-blue to-accent-teal flex items-center gap-2">
-          InsightAI
+          DataCue
         </h1>
-        <p className="text-xs text-text-secondary mt-1">Conversational BI</p>
+        <p className="text-xs text-text-secondary mt-1">Cue your data. Discover insights</p>
       </div>
 
       <nav className="flex-1 py-6 flex flex-col gap-2 px-3">

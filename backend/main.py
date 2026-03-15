@@ -24,9 +24,7 @@ class PromptRequest(BaseModel):
 
 @app.on_event("startup")
 def startup_event():
-    # Delete old DB to re-seed with new data
-    if os.path.exists("insightai.db"):
-        os.remove("insightai.db")
+    # Database is persistent now. Only initialize if it doesn't exist.
     init_db()
 
 
@@ -40,10 +38,11 @@ def generate_dashboard(request: PromptRequest):
     if not request.prompt:
         raise HTTPException(status_code=400, detail="Prompt is required.")
 
-    # Get schema for the LLM
-    schema_info = get_all_table_schemas()
-
     # 1. Ask Gemini to generate SQL and visualization config(s)
+    schema_info = get_all_table_schemas()
+    if schema_info == "NO_TABLES_FOUND":
+        raise HTTPException(status_code=400, detail="No dataset found. Please upload a CSV file to begin.")
+
     config = generate_dashboard_config(request.prompt, schema_info)
 
     if isinstance(config, dict) and "error" in config:

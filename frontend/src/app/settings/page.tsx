@@ -10,7 +10,7 @@ export default function SettingsPage() {
       <main className="flex-1 ml-0 md:ml-[var(--sidebar-width)] flex flex-col h-full overflow-y-auto">
         <div className="w-full max-w-3xl mx-auto px-4 sm:px-8 py-16">
           <h1 className="text-3xl font-bold mb-2">Settings</h1>
-          <p className="text-text-secondary mb-8">Configure your InsightAI experience.</p>
+          <p className="text-text-secondary mb-8">Configure your DataCue experience.</p>
 
           <div className="space-y-4">
             <div className="glass-pane p-6 rounded-xl">
